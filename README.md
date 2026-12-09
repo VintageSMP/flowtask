@@ -1,56 +1,123 @@
-# Welcome to your Expo app 👋
+# FlowTask
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+A premium, offline-first productivity app for Android and iOS: tasks, a smart planner, calendar, analytics and sync.
 
-## Get started
+**Stack:** Expo SDK 58 · React Native 0.88 · TypeScript · Expo Router · Zustand · Supabase · react-native-svg · Reanimated
 
-1. Install dependencies
+## Features
 
-   ```bash
-   npm install
-   ```
+| Area | What it does |
+| --- | --- |
+| Dashboard | Greeting, today's tasks, completion ring, streak, upcoming deadlines, quick add |
+| Tasks | Create / edit / delete / duplicate / undo, priorities, due dates, projects, subtasks, recurring tasks (daily, weekly on chosen days, monthly), reminders, estimated duration, search and filters, swipe actions |
+| Smart Planner | Orders tasks by urgency (deadline, priority, duration), fits them into your working hours on a 5-minute grid, never moves tasks you timed yourself, avoids conflicts, flags deadline risk, suggests new slots for missed tasks, one-tap undo |
+| Calendar | Day, week and month views with scheduled tasks and deadlines |
+| Insights | Daily / weekly / monthly stats, completion rate, trends, interactive charts |
+| Notifications | Task reminders, deadline alerts, optional daily plan (capped at 60 pending, soonest first) |
+| Settings | Account, light / dark / system theme, accent colour, working hours, notification preferences, CSV export, account deletion |
+| Offline + sync | Everything works offline. With Supabase configured and a signed-in user, data syncs in the background (last-write-wins, soft-delete tombstones) |
 
-2. Start the app
+### Free vs Pro
 
-   ```bash
-   npx expo start
-   ```
+| | Free | Pro |
+| --- | --- | --- |
+| Tasks | Unlimited | Unlimited |
+| Projects | 3 | Unlimited |
+| Planner | Basic (3 working days) | Advanced: 14 working days, buffers, deadline protection |
+| Analytics | 30 days | 90 days plus breakdowns, hours and insights |
+| Themes | Violet accent | Premium accents |
 
-In the output, you'll find options to open the app in a
+Pricing planned: €3.99 / month or €29.99 / year.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+**Purchases are not implemented.** Billing sits behind the `BillingProvider` interface in `src/features/billing/entitlements.ts`. The default provider reports "not configured", and the paywall says so. No fake purchase flow exists.
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+## Quick start
 
 ```bash
-npm run reset-project
+npm install
+cp .env.example .env      # optional: without Supabase the app runs fully offline, as a guest
+npx expo start            # press a / i, or scan the QR code with a development build
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Run the checks:
 
-### Other setup steps
+```bash
+npm run typecheck
+npm test
+npm run lint
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Supabase setup
 
-## Learn more
+1. Create a project at supabase.com.
+2. In the SQL editor, run `supabase/schema.sql`. It creates the tables, Row Level Security owner policies, a server-side clock trigger, a stale-write guard and the `delete_my_account()` function (required by the App Store).
+3. Under Authentication, enable Email. Password reset sends Supabase's standard reset email, which opens your project's Site URL (Authentication → URL Configuration). The app has no in-app "choose new password" screen yet, so point the Site URL at a small page that handles the reset, or add that screen before launch.
+4. Copy the project URL and the **anon** key (Settings → API) into `.env`:
 
-To learn more about developing your project with Expo, look at the following resources:
+   ```
+   EXPO_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
+   EXPO_PUBLIC_SUPABASE_ANON_KEY=...
+   ```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Never put the `service_role` key in the app. Only the anon key is bundled, and RLS protects the data. Sessions are stored in the platform secure store.
 
-## Join the community
+## Building
 
-Join our community of developers creating universal apps.
+You need an Expo account (free). The sandbox this app was developed in has no Android SDK and cannot reach Google's build hosts, so **no APK was built there**. EAS builds in the cloud instead:
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+npx eas-cli@latest login
+npx eas-cli@latest build:configure          # first time only: links the project
+npx eas-cli@latest build -p android --profile preview      # installable .apk
+npx eas-cli@latest build -p android --profile production   # .aab for Google Play
+npx eas-cli@latest build -p ios --profile production       # needs an Apple Developer account (99 USD/yr)
+```
+
+Set the public env vars for cloud builds with `eas env:create` (or the Expo dashboard). `.env` is not uploaded.
+
+## Adding RevenueCat
+
+1. Create the products (monthly €3.99, yearly €29.99) in App Store Connect and Google Play Console, and an entitlement named `pro` in RevenueCat.
+2. `npx expo install react-native-purchases` and use a development build (it has native code).
+3. Implement `BillingProvider` with the RevenueCat SDK, using `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `..._ANDROID_KEY`, and replace the `billing` export at the bottom of `src/features/billing/entitlements.ts` (it currently equals `notConfiguredBilling`).
+4. Verify entitlements server-side before trusting them for anything beyond UI gating.
+
+`EXPO_PUBLIC_DEV_FORCE_PRO=true` unlocks Pro UI for local testing and is ignored outside `__DEV__`.
+
+## Store checklist
+
+- Privacy policy and terms URLs (`EXPO_PUBLIC_PRIVACY_URL`, `EXPO_PUBLIC_TERMS_URL`). Both stores require them.
+- Account deletion is in Settings and works through `delete_my_account()`. Apple requires this.
+- Data-safety / privacy-nutrition answers: the app stores email and task content in Supabase; no tracking or ads.
+- Replace the generated icon and splash in `assets/images/` if you have final branding (`node scripts/generate-assets.js` regenerates the placeholders).
+- Bundle ID / package is `com.flowtask.app`. Change it in `app.json` before the first store upload if you want a different one.
+
+## Architecture
+
+```
+src/app/           Expo Router screens (auth, tabs, task editor, settings, paywall)
+src/components/    UI kit, charts, forms, TaskRow
+src/features/      Pure, unit-tested logic: scheduler, recurrence, stats, sync, notifications, export, billing
+src/store/         Zustand stores (tasks, settings, auth) with persistence
+src/lib/           Dates, storage, env, supabase client, helpers
+src/theme/         Palette, accents, light/dark
+supabase/          schema.sql
+__tests__/         Jest suites
+```
+
+Domain logic lives in pure functions so it can be tested without a device. Sync is a pull (keyset cursor) then push of dirty records, and guest data is adopted on first sign-in.
+
+## What has and has not been tested
+
+Tested:
+
+- Typecheck, ESLint (0 errors) and 207 unit tests across 15 suites: planner (including seeded property tests), recurrence, stats, sync against an in-memory fake server, store persistence, notification plan, CSV export, calendar layout, validation.
+- `supabase/schema.sql` executed against a real Postgres engine (PGlite) with its RLS and triggers exercised.
+- Metro/Hermes bundles for Android and iOS, and a web export.
+- An end-to-end UI run of the web build in headless Chromium: quick add, complete, edit, validation, search, planning, calendar views, analytics gating, settings, theme switch, and persistence across a reload. Dark and light screenshots were reviewed.
+
+Not tested (needs credentials or hardware):
+
+- A real Android or iOS device or emulator. Native-only behaviour (OS notification delivery, native date pickers, haptics, secure store, blur) is covered only by unit tests of its pure logic.
+- A live Supabase project. Sync, auth and account deletion are verified against a fake remote and the SQL engine, not the hosted service.
+- Store builds and purchases.
