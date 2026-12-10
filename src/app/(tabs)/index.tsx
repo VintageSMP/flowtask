@@ -5,6 +5,7 @@ import { Pressable, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 
+import { RestoreBackupCard } from '@/components/RestoreBackupCard';
 import { TaskRow } from '@/components/TaskRow';
 import { AppText, Button, EmptyState, GlassCard, IconButton, ProgressRing, Screen, SectionHeader, tap, toast } from '@/components/ui';
 import { currentStreak, rangeStats, todaySummary, upcomingDeadlines } from '@/features/stats/stats';
@@ -124,6 +125,8 @@ export default function Dashboard() {
             ) : null}
           </>
         )}
+
+        {tasks.length === 0 ? <RestoreBackupCard style={{ marginTop: space.md }} /> : null}
 
         <SectionHeader title="Upcoming deadlines" action={upcoming.length ? 'All tasks' : undefined} onAction={() => router.push('/tasks')} />
         {upcoming.length === 0 ? (

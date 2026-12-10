@@ -6,6 +6,7 @@ import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TextField } from '@/components/forms';
+import { RestoreBackupCard } from '@/components/RestoreBackupCard';
 import { AppText, Button, Chip, GlassCard } from '@/components/ui';
 import { validateEmail, validatePassword } from '@/features/auth/validation';
 import { isSupabaseConfigured } from '@/lib/env';
@@ -128,6 +129,7 @@ export default function Welcome() {
               <AppText variant="caption" color="tertiary" align="center" style={{ marginTop: 4 }}>
                 Your tasks stay on this device. You can sign in later and they will sync.
               </AppText>
+              <RestoreBackupCard style={{ marginTop: space.xl }} />
             </Animated.View>
           ) : null}
         </ScrollView>

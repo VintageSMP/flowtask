@@ -50,6 +50,8 @@ interface SettingsState {
   hydrated: boolean;
   update: (patch: Partial<Omit<Settings, 'notifications' | 'updatedAt'>>) => void;
   updateNotifications: (patch: Partial<NotificationPrefs>) => void;
+  /** Apply settings from a backup file, only when they are newer than what is on this device. */
+  importSettings: (incoming: Settings) => boolean;
   /** Used by sync: replace from the server without marking dirty. */
   applyRemote: (remote: Settings) => void;
   markSynced: (updatedAt: string) => void;
@@ -77,6 +79,11 @@ export const useSettingsStore = create<SettingsState>()(
           }),
           dirty: true,
         });
+      },
+      importSettings: (incoming) => {
+        if (incoming.updatedAt <= get().settings.updatedAt) return false;
+        set({ settings: sanitizeSettings(incoming), dirty: true });
+        return true;
       },
       applyRemote: (remote) => set({ settings: sanitizeSettings(remote), dirty: false }),
       markSynced: (updatedAt) => {

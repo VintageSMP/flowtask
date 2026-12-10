@@ -49,6 +49,14 @@ npm test
 npm run lint
 ```
 
+## Keeping your data
+
+- **Updating the app** keeps everything. All builds are signed with the same key and package name, so Android installs them over the old version.
+- **Uninstalling** makes Android delete an app's private storage, so the data has to live somewhere else. Settings -> Backup -> **Automatic backup**: pick a folder once (for example Documents). FlowTask then keeps `FlowTask-backup.json` there, rewriting it a few seconds after every change and whenever the app goes to the background. Every save is read back and verified. An empty app never overwrites an existing backup.
+- **After reinstalling**: tap **Reinstalled? Restore your data** on the Dashboard (or Settings -> Backup -> Restore from backup file) and pick the file. Choosing the same folder for automatic backup again also restores it first. Restoring merges: the newer edit of each task wins and nothing local is deleted.
+- Signing in with Supabase configured also syncs your data to your account.
+- Pro unlocked by a promo code is stored on the device, so enter the code again after a reinstall.
+
 ## Supabase setup
 
 1. Create a project at supabase.com.
@@ -123,3 +131,4 @@ Not tested (needs credentials or hardware):
 - A real Android or iOS device or emulator. Native-only behaviour (OS notification delivery, native date pickers, haptics, secure store, blur) is covered only by unit tests of its pure logic.
 - A live Supabase project. Sync, auth and account deletion are verified against a fake remote and the SQL engine, not the hosted service.
 - Store builds and purchases.
+- Writing to and reading from the chosen backup folder on a real Android phone. The file logic is unit-tested against an in-memory fake (including damaged files, non-truncating writes and a backup folder that already holds data), but the Android folder permission and file access themselves have only been checked against the library's source code.

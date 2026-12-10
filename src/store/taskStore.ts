@@ -81,10 +81,18 @@ interface DataActions {
   setOwner: (ownerId: string | null) => void;
   markAllDirty: () => void;
   applyRemote: (incoming: { tasks?: Task[]; projects?: Project[] }) => void;
+  /** Merge records from a backup file. Never deletes anything; the newer edit wins; results are marked unsynced. */
+  importRecords: (incoming: { tasks: Task[]; projects: Project[] }) => ImportCounts;
   markSynced: (snapshot: { tasks: Record<string, string>; projects: Record<string, string> }) => void;
   setCursors: (cursors: Partial<DataState['cursors']>) => void;
   purgeTombstones: (olderThanMs: number) => void;
   resetData: () => void;
+}
+
+export interface ImportCounts {
+  tasksChanged: number;
+  projectsChanged: number;
+  tasksTotal: number;
 }
 
 export type TaskStore = DataState & DataActions;
@@ -381,6 +389,32 @@ export const useTaskStore = create<TaskStore>()(
           }
           return { tasks: nextTasks, projects: nextProjects };
         }),
+
+      importRecords: ({ tasks = [], projects = [] }) => {
+        let tasksChanged = 0;
+        let projectsChanged = 0;
+        set((s) => {
+          const nextTasks = { ...s.tasks };
+          const nextProjects = { ...s.projects };
+          // Equal timestamps keep the local copy, so restoring the same backup twice changes nothing.
+          for (const r of tasks) {
+            const l = nextTasks[r.id];
+            if (!l || r.updatedAt > l.updatedAt) {
+              nextTasks[r.id] = { ...r, dirty: true };
+              tasksChanged++;
+            }
+          }
+          for (const r of projects) {
+            const l = nextProjects[r.id];
+            if (!l || r.updatedAt > l.updatedAt) {
+              nextProjects[r.id] = { ...r, dirty: true };
+              projectsChanged++;
+            }
+          }
+          return { tasks: nextTasks, projects: nextProjects };
+        });
+        return { tasksChanged, projectsChanged, tasksTotal: tasks.length };
+      },
 
       // Only clears the dirty flag if the record was not edited again while the upload was in flight.
       markSynced: (snapshot) =>

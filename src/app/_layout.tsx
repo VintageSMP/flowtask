@@ -9,6 +9,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ToastHost } from '@/components/ui';
+import { backupService } from '@/features/backup/instance';
 import { configureNotifications, startNotificationService } from '@/features/notifications/scheduler';
 import { startSyncService } from '@/features/sync/syncService';
 import { useEntitlement } from '@/hooks/useData';
@@ -69,9 +70,11 @@ export default function RootLayout() {
     if (!dataReady || !settingsReady) return;
     const stopSync = startSyncService();
     const stopNotifs = startNotificationService();
+    const stopBackup = Platform.OS === 'web' ? () => {} : backupService.start();
     return () => {
       stopSync();
       stopNotifs();
+      stopBackup();
     };
   }, [dataReady, settingsReady]);
 

@@ -1,19 +1,22 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, AppState, Linking, Pressable, Switch, View } from 'react-native';
+import { Alert, AppState, Linking, Platform, Pressable, Switch, View } from 'react-native';
 
 import { DateTimeField, SettingRow, Stepper, TextField } from '@/components/forms';
 import { AppText, Button, Chip, GlassCard, IconButton, ProBadge, Screen, SectionHeader, tap, toast } from '@/components/ui';
 import { canUse } from '@/features/billing/entitlements';
+import { describeImport } from '@/features/backup/backup';
+import { backupService } from '@/features/backup/instance';
 import { exportData } from '@/features/export/share';
 import { clearAllNotifications, getPermissionState, requestPermission, syncNotifications, type PermissionState } from '@/features/notifications/scheduler';
 import { requestSync, useSyncStore } from '@/features/sync/syncService';
 import { useEntitlement, useSettings } from '@/hooks/useData';
-import { atMinutes, formatMinutesOfDay, minutesOfDay } from '@/lib/dates';
+import { atMinutes, formatMinutesOfDay, formatShortDate, formatTime, minutesOfDay } from '@/lib/dates';
 import { env, isSupabaseConfigured } from '@/lib/env';
 import { openLink } from '@/lib/links';
 import { useAuthStore } from '@/store/authStore';
+import { useBackupStore } from '@/store/backupStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTaskStore } from '@/store/taskStore';
 import { ACCENTS, space, useTheme } from '@/theme';
@@ -48,6 +51,8 @@ export default function SettingsScreen() {
   const [name, setName] = useState(settings.displayName);
   const [perm, setPerm] = useState<PermissionState>('undetermined');
   const [busy, setBusy] = useState<string | null>(null);
+  const backup = useBackupStore();
+  const native = Platform.OS !== 'web';
 
   const refreshPerm = useCallback(() => void getPermissionState().then(setPerm), []);
   useEffect(() => {
@@ -86,6 +91,45 @@ export default function SettingsScreen() {
     setBusy(null);
     if (!res.ok) toast.error(res.message);
   };
+
+  const doChooseFolder = async () => {
+    setBusy('backup');
+    const res = await backupService.setupFolder();
+    setBusy(null);
+    if (res.ok) {
+      const restored = res.restored && (res.restored.tasksChanged > 0 || res.restored.projectsChanged > 0) ? `${describeImport(res.restored)} ` : '';
+      toast.show(`${restored}Automatic backup is on.`);
+    } else if (!res.cancelled) toast.error(res.message);
+  };
+
+  const doBackupNow = async () => {
+    setBusy('backup');
+    const res = await backupService.save({ force: true });
+    setBusy(null);
+    if (!res.ok) toast.error(res.message);
+    else toast.show(res.skipped === 'empty' ? 'Nothing to back up yet. Add a task first.' : 'Backup saved.');
+  };
+
+  const doRestore = async () => {
+    setBusy('restore');
+    const res = await backupService.restoreFromFile();
+    setBusy(null);
+    if (res.ok) toast.show(res.skipped > 0 ? `${describeImport(res.counts)} ${res.skipped} damaged entries were skipped.` : describeImport(res.counts));
+    else if (!res.cancelled) toast.error(res.message);
+  };
+
+  const confirmStopBackup = () =>
+    Alert.alert('Turn off automatic backup?', 'The backup file stays in your folder. FlowTask just stops updating it.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Turn off', style: 'destructive', onPress: () => backupService.stopAutoBackup() },
+    ]);
+
+  const savedAt = backup.lastBackupAt ? new Date(backup.lastBackupAt) : null;
+  const backupSubtitle = backup.lastError
+    ? backup.lastError
+    : savedAt
+      ? `Saving to “${backup.folderName ?? 'your folder'}”. Last saved ${formatShortDate(savedAt)}, ${formatTime(savedAt)}.`
+      : `Saving to “${backup.folderName ?? 'your folder'}”.`;
 
   const confirmSignOut = () =>
     Alert.alert('Sign out?', 'Your tasks stay on this device and keep syncing next time you sign in.', [
@@ -273,6 +317,30 @@ export default function SettingsScreen() {
           </>
         )}
       </GlassCard>
+
+      {native ? (
+        <>
+          <SectionHeader title="Backup" />
+          <GlassCard>
+            {backup.folderUri ? (
+              <>
+                <SettingRow icon={backup.lastError ? 'alert-circle-outline' : 'cloud-done-outline'} title="Automatic backup is on" subtitle={backupSubtitle} />
+                <SettingRow icon="save-outline" title="Back up now" onPress={busy ? undefined : () => void doBackupNow()} />
+                <SettingRow icon="folder-open-outline" title="Change backup folder" onPress={busy ? undefined : () => void doChooseFolder()} />
+                <SettingRow icon="close-circle-outline" title="Turn off automatic backup" onPress={confirmStopBackup} />
+              </>
+            ) : (
+              <SettingRow
+                icon="cloud-upload-outline"
+                title="Automatic backup"
+                subtitle="Choose a folder (for example Documents). FlowTask keeps a copy there that survives uninstalling the app."
+                onPress={busy ? undefined : () => void doChooseFolder()}
+              />
+            )}
+            <SettingRow icon="download-outline" title="Restore from backup file" subtitle="After reinstalling or on a new phone" onPress={busy ? undefined : () => void doRestore()} />
+          </GlassCard>
+        </>
+      ) : null}
 
       <SectionHeader title="Your data" />
       <GlassCard>
