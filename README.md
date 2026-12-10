@@ -29,6 +29,8 @@ A premium, offline-first productivity app for Android and iOS: tasks, a smart pl
 
 Pricing planned: €3.99 / month or €29.99 / year.
 
+**Promo codes.** The Pro screen has a "Have a promo code?" field. A valid code unlocks Pro on that device; valid codes are stored only as salted, iterated hashes in `src/features/billing/promo.ts`, so no code is readable in the source or the app. Add one with `node scripts/make-promo-hash.js "<code>"` and paste the printed entry into `PROMO_CODES`. After 5 wrong tries the field locks for 5 minutes. This check runs on the device like every other Pro gate here, so treat it as a convenience unlock, not tamper-proof licensing.
+
 **Purchases are not implemented.** Billing sits behind the `BillingProvider` interface in `src/features/billing/entitlements.ts`. The default provider reports "not configured", and the paywall says so. No fake purchase flow exists.
 
 ## Quick start

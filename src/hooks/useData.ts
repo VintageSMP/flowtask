@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { currentEntitlement, type EntitlementState } from '@/features/billing/entitlements';
 import type { PlannerSettings } from '@/features/scheduler/scheduler';
+import { usePromoStore } from '@/store/promoStore';
 import { useSettingsStore } from '@/store/settingsStore';
 import { useTaskStore } from '@/store/taskStore';
 import type { Project, Settings, Task } from '@/types';
@@ -57,7 +58,8 @@ export function useNow(intervalMs = 30_000): Date {
   return now;
 }
 
-/** The user's plan. Free until a billing provider (RevenueCat) is connected; see features/billing. */
+/** The user's plan: free unless a promo code was redeemed (or a billing provider is connected); see features/billing. */
 export function useEntitlement(): EntitlementState {
-  return useMemo(() => currentEntitlement(), []);
+  const promoRedeemed = usePromoStore((s) => s.redeemed !== null);
+  return useMemo(() => currentEntitlement(undefined, promoRedeemed), [promoRedeemed]);
 }

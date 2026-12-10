@@ -5,18 +5,21 @@ import React, { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { AppText, Button, GlassCard, IconButton } from '@/components/ui';
+import { TextField } from '@/components/forms';
+import { AppText, Button, GlassCard, IconButton, toast } from '@/components/ui';
 import { FEATURE_LABELS, PRICING, billing, type Feature } from '@/features/billing/entitlements';
 import { useEntitlement } from '@/hooks/useData';
 import { env } from '@/lib/env';
 import { openLink } from '@/lib/links';
+import { usePromoStore } from '@/store/promoStore';
 import { space, useTheme } from '@/theme';
 
 const ORDER: Feature[] = ['advancedScheduling', 'advancedAnalytics', 'unlimitedProjects', 'premiumThemes', 'productivityInsights'];
 
 /**
  * Pro offer screen. Purchases are NOT implemented: until a RevenueCat provider is connected
- * (see README) the buttons say so plainly. Nothing here can grant Pro.
+ * (see README) the purchase buttons say so plainly. The only way to unlock Pro here is a
+ * valid promo code (features/billing/promo.ts); the list of codes is never shown in the app.
  */
 export default function Paywall() {
   const { c } = useTheme();
@@ -24,6 +27,34 @@ export default function Paywall() {
   const entitlement = useEntitlement();
   const [plan, setPlan] = useState<'yearly' | 'monthly'>('yearly');
   const available = billing.isConfigured;
+  const redeem = usePromoStore((st) => st.redeem);
+  const [codeOpen, setCodeOpen] = useState(false);
+  const [code, setCode] = useState('');
+  const [codeError, setCodeError] = useState<string | null>(null);
+  const [checking, setChecking] = useState(false);
+
+  const submitCode = () => {
+    if (checking || !code.trim()) return;
+    setChecking(true);
+    setCodeError(null);
+    // Let the spinner paint first: hashing takes a moment on slower phones.
+    setTimeout(() => {
+      const res = redeem(code);
+      setChecking(false);
+      if (res.ok) {
+        setCode('');
+        setCodeOpen(false);
+        toast.show('FlowTask Pro unlocked. Enjoy!');
+      } else if (res.reason === 'locked') {
+        const mins = Math.max(1, Math.ceil((res.retryAt - Date.now()) / 60000));
+        setCodeError(`Too many attempts. Try again in ${mins} min.`);
+      } else if (res.reason === 'already') {
+        setCodeError('Pro is already unlocked on this device.');
+      } else {
+        setCodeError("That code isn't valid.");
+      }
+    }, 30);
+  };
 
   return (
     <View style={{ flex: 1, backgroundColor: c.scheme === 'dark' ? '#0C0619' : '#F5F3FB' }}>
@@ -53,6 +84,15 @@ export default function Paywall() {
           ))}
         </GlassCard>
 
+        {entitlement.isPro ? (
+          <>
+            <AppText color="success" align="center" style={{ marginTop: space.xl }}>
+              {entitlement.source === 'promo' ? 'FlowTask Pro is active on this device.' : 'Pro features are unlocked in this development build.'}
+            </AppText>
+            <Button title="Done" onPress={() => router.back()} style={{ marginTop: space.lg }} />
+          </>
+        ) : (
+          <>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: space.lg }}>
           {(['yearly', 'monthly'] as const).map((id) => {
             const p = PRICING[id];
@@ -74,12 +114,6 @@ export default function Paywall() {
           })}
         </View>
 
-        {entitlement.isPro ? (
-          <AppText color="success" align="center" style={{ marginTop: space.lg }}>
-            Pro features are unlocked in this development build.
-          </AppText>
-        ) : null}
-
         {available ? (
           <Button title={`Continue with ${PRICING[plan].label}`} onPress={() => billing.purchase(PRICING[plan].id).catch(() => {})} style={{ marginTop: space.lg }} />
         ) : (
@@ -91,6 +125,35 @@ export default function Paywall() {
           </>
         )}
         <Button title="Restore purchases" kind="ghost" small disabled={!available} onPress={() => billing.restore().catch(() => {})} style={{ marginTop: space.sm }} />
+
+          </>
+        )}
+
+        {!entitlement.isPro ? (
+          <View style={{ marginTop: space.md }}>
+            {codeOpen ? (
+              <GlassCard padding={space.lg}>
+                <TextField
+                  label="Promo code"
+                  icon="pricetag-outline"
+                  value={code}
+                  onChangeText={(t) => { setCode(t); setCodeError(null); }}
+                  placeholder="Enter your code"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  autoComplete="off"
+                  spellCheck={false}
+                  returnKeyType="done"
+                  onSubmitEditing={submitCode}
+                  error={codeError}
+                />
+                <Button title={checking ? 'Checking…' : 'Redeem'} onPress={submitCode} disabled={checking || !code.trim()} />
+              </GlassCard>
+            ) : (
+              <Button title="Have a promo code?" kind="ghost" small onPress={() => setCodeOpen(true)} />
+            )}
+          </View>
+        ) : null}
 
         <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 20, marginTop: space.md }}>
           {env.termsUrl ? <Pressable accessibilityRole="link" onPress={() => openLink(env.termsUrl)}><AppText variant="caption" color="tertiary">Terms</AppText></Pressable> : null}

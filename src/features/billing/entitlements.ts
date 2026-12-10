@@ -5,8 +5,8 @@ import { env } from '@/lib/env';
  *
  * No purchase is implemented in this build. `BillingProvider` is the seam where RevenueCat
  * plugs in later (see README -> "Adding RevenueCat"). Until then every user is on the free
- * plan; the only way to see Pro features is the DEV-ONLY override below, which is compiled
- * out of production builds (`__DEV__` is false there) and is not a purchase.
+ * plan, apart from a redeemed promo code (features/billing/promo.ts) and the DEV-ONLY override
+ * below, which is compiled out of production builds (`__DEV__` is false there). Neither is a purchase.
  */
 
 export type Feature =
@@ -43,10 +43,11 @@ export const PRICING = {
 
 export interface EntitlementState {
   isPro: boolean;
-  source: 'none' | 'dev-override' | 'revenuecat';
+  source: 'none' | 'dev-override' | 'revenuecat' | 'promo';
 }
 
 export const FREE_ENTITLEMENT: EntitlementState = { isPro: false, source: 'none' };
+export const PROMO_ENTITLEMENT: EntitlementState = { isPro: true, source: 'promo' };
 
 /** The contract the RevenueCat integration will fulfil. */
 export interface BillingProvider {
@@ -84,8 +85,9 @@ export function resolveEntitlement(provider: EntitlementState, opts: { dev: bool
   return provider;
 }
 
-export function currentEntitlement(provider: EntitlementState = FREE_ENTITLEMENT): EntitlementState {
-  return resolveEntitlement(provider, { dev: typeof __DEV__ !== 'undefined' && __DEV__, forcePro: env.devForcePro });
+export function currentEntitlement(provider: EntitlementState = FREE_ENTITLEMENT, promoRedeemed = false): EntitlementState {
+  const base = provider.isPro ? provider : promoRedeemed ? PROMO_ENTITLEMENT : provider;
+  return resolveEntitlement(base, { dev: typeof __DEV__ !== 'undefined' && __DEV__, forcePro: env.devForcePro });
 }
 
 export function canUse(feature: Feature, ent: EntitlementState): boolean {
