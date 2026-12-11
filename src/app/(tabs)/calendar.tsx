@@ -8,6 +8,7 @@ import { AppText, Chip, EmptyState, GlassCard, IconButton, Screen, tap } from '@
 import { dayLoad, groupByDay, itemsFor, layoutBlocks, monthGrid, visibleRange, weekDays, type CalendarView } from '@/features/calendar/grid';
 import { useNow, useProjectMap, useSettings, useTasks } from '@/hooks/useData';
 import { addDays, addMonths, formatDuration, formatLongDate, formatMonthYear, formatShortDate, formatTime, formatWeekday, isSameDay, parseISO, startOfDay } from '@/lib/dates';
+import { useTimerInset } from '@/hooks/useTimer';
 import { TAB_INSET, hexToRgba, radius, space, useTheme } from '@/theme';
 import type { Task } from '@/types';
 
@@ -16,6 +17,7 @@ import { AddFab } from './tasks';
 const HOUR_H = 56;
 
 export default function CalendarScreen() {
+  const timerInset = useTimerInset();
   const insets = useSafeAreaInsets();
   const tasks = useTasks();
   const settings = useSettings();
@@ -49,7 +51,7 @@ export default function CalendarScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen bottomInset={TAB_INSET}>
+      <Screen bottomInset={TAB_INSET + timerInset}>
         <AppText variant="display">Calendar</AppText>
 
         <View style={{ flexDirection: 'row', marginTop: space.lg }}>

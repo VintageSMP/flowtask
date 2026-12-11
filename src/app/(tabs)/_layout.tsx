@@ -5,10 +5,10 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 
+import { TAB_BAR_HEIGHT, TimerBar } from '@/components/TimerBar';
 import { AppText, tap, type IconName } from '@/components/ui';
 import { radius, useTheme } from '@/theme';
 
-export const TAB_BAR_HEIGHT = 64;
 
 const TABS: Record<string, { label: string; icon: IconName; iconActive: IconName }> = {
   index: { label: 'Home', icon: 'home-outline', iconActive: 'home' },
@@ -58,13 +58,16 @@ function GlassTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
 
 export default function TabsLayout() {
   return (
-    <Tabs tabBar={(p) => <GlassTabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' } }}>
-      <Tabs.Screen name="index" />
-      <Tabs.Screen name="tasks" />
-      <Tabs.Screen name="planner" />
-      <Tabs.Screen name="calendar" />
-      <Tabs.Screen name="analytics" />
-    </Tabs>
+    <>
+      <Tabs tabBar={(p) => <GlassTabBar {...p} />} screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: 'transparent' } }}>
+        <Tabs.Screen name="index" />
+        <Tabs.Screen name="tasks" />
+        <Tabs.Screen name="planner" />
+        <Tabs.Screen name="calendar" />
+        <Tabs.Screen name="analytics" />
+      </Tabs>
+      <TimerBar />
+    </>
   );
 }
 

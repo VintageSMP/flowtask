@@ -17,10 +17,12 @@ import {
 import { useEntitlement, useNow, usePlannerSettings, useProjectMap, useTasks } from '@/hooks/useData';
 import { addDays, formatDuration, formatMinutesOfDay, formatTime, formatWeekday, isSameDay, parseISO, startOfDay } from '@/lib/dates';
 import { snapshotSchedules, useTaskStore } from '@/store/taskStore';
+import { useTimerInset } from '@/hooks/useTimer';
 import { TAB_INSET, hexToRgba, radius, space, useTheme } from '@/theme';
 import type { Task } from '@/types';
 
 export default function PlannerScreen() {
+  const timerInset = useTimerInset();
   const { c } = useTheme();
   const tasks = useTasks();
   const projectMap = useProjectMap();
@@ -111,7 +113,7 @@ export default function PlannerScreen() {
   const titleOf = (id: string) => byId.get(id)?.title ?? 'Task';
 
   return (
-    <Screen bottomInset={TAB_INSET}>
+    <Screen bottomInset={TAB_INSET + timerInset}>
       <AppText variant="display">Planner</AppText>
       <AppText color="secondary" style={{ marginTop: 4 }}>
         Working hours {formatMinutesOfDay(settings.workStartMin)}–{formatMinutesOfDay(settings.workEndMin)}

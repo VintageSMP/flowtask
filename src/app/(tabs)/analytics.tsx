@@ -21,6 +21,7 @@ import {
 } from '@/features/stats/stats';
 import { useEntitlement, useNow, useProjects, useSettings, useTasks } from '@/hooks/useData';
 import { formatDuration, formatShortDate, formatWeekday } from '@/lib/dates';
+import { useTimerInset } from '@/hooks/useTimer';
 import { TAB_INSET, space, useTheme } from '@/theme';
 
 type RangeId = 'daily' | 'weekly' | 'monthly' | 'quarter';
@@ -33,6 +34,7 @@ const RANGES: Record<RangeId, { label: string; days: number }> = {
 };
 
 export default function AnalyticsScreen() {
+  const timerInset = useTimerInset();
   const { c } = useTheme();
   const tasks = useTasks();
   const projects = useProjects();
@@ -94,7 +96,7 @@ export default function AnalyticsScreen() {
   const insights = useMemo(() => buildInsights(tasks, now, 30), [tasks, now]);
 
   return (
-    <Screen bottomInset={TAB_INSET}>
+    <Screen bottomInset={TAB_INSET + timerInset}>
       <AppText variant="display">Insights</AppText>
 
       <View style={{ flexDirection: 'row', marginTop: space.lg, flexWrap: 'wrap', rowGap: 4 }}>

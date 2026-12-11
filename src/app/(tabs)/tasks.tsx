@@ -11,11 +11,13 @@ import { AppText, Button, Chip, EmptyState, IconButton, Screen, tap, toast } fro
 import { FILTER_LABEL, filterCounts, queryTasks, type TaskFilter } from '@/features/tasks/filter';
 import { useNow, useProjectMap, useProjects, useTasks } from '@/hooks/useData';
 import { useTaskStore } from '@/store/taskStore';
+import { useTimerInset } from '@/hooks/useTimer';
 import { TAB_INSET, radius, space, useTheme } from '@/theme';
 
 const FILTERS: TaskFilter[] = ['open', 'today', 'upcoming', 'overdue', 'done'];
 
 export default function TasksScreen() {
+  const timerInset = useTimerInset();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const tasks = useTasks();
@@ -40,7 +42,7 @@ export default function TasksScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen bottomInset={TAB_INSET} keyboardShouldPersistTaps="handled">
+      <Screen bottomInset={TAB_INSET + timerInset} keyboardShouldPersistTaps="handled">
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
           <AppText variant="display">Tasks</AppText>
           <IconButton icon="folder-open-outline" label="Projects" filled onPress={() => router.push('/projects')} />
@@ -118,6 +120,7 @@ export default function TasksScreen() {
 
 export function AddFab({ bottom, params }: { bottom: number; params?: { due?: string; start?: string } }) {
   const { c } = useTheme();
+  const timerInset = useTimerInset();
   return (
     <Pressable
       accessibilityRole="button"
@@ -126,7 +129,7 @@ export function AddFab({ bottom, params }: { bottom: number; params?: { due?: st
         tap('medium');
         router.push({ pathname: '/task/[id]', params: { id: 'new', ...params } });
       }}
-      style={{ position: 'absolute', right: space.lg, bottom }}
+      style={{ position: 'absolute', right: space.lg, bottom: bottom + timerInset }}
     >
       <LinearGradient colors={c.accentGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: 58, height: 58, borderRadius: 29, alignItems: 'center', justifyContent: 'center', shadowColor: c.accent, shadowOpacity: 0.5, shadowRadius: 16, shadowOffset: { width: 0, height: 8 }, elevation: 10 }}>
         <Ionicons name="add" size={30} color="#fff" />

@@ -5,6 +5,7 @@ import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DateTimeField, Stepper, TextField } from '@/components/forms';
+import { TimerCard } from '@/components/TimerCard';
 import { AppText, Button, Checkbox, Chip, GlassCard, IconButton, SectionHeader, tap, toast } from '@/components/ui';
 import { projectLimitReached } from '@/features/billing/entitlements';
 import { describeRecurrence } from '@/features/recurrence/recurrence';
@@ -182,6 +183,8 @@ export default function TaskEditor() {
             returnKeyType="done"
           />
           <TextField label="Notes" placeholder="Add details" value={draft.notes} onChangeText={(v) => set('notes', v)} multiline maxLength={LIMITS.notes} />
+
+          {existing && !existing.completedAt ? <TimerCard task={{ id: existing.id, title: draft.title.trim() || existing.title, estimateMin: existing.estimateMin }} minutes={draft.estimateMin} /> : null}
 
           <SectionHeader title="Priority" />
           <View style={{ flexDirection: 'row' }}>

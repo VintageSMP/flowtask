@@ -12,6 +12,7 @@ A premium, offline-first productivity app for Android and iOS: tasks, a smart pl
 | Tasks | Create / edit / delete / duplicate / undo, priorities, due dates, projects, subtasks, recurring tasks (daily, weekly on chosen days, monthly), reminders, estimated duration, search and filters, swipe actions |
 | Smart Planner | Orders tasks by urgency (deadline, priority, duration), fits them into your working hours on a 5-minute grid, never moves tasks you timed yourself, avoids conflicts, flags deadline risk, suggests new slots for missed tasks, one-tap undo |
 | Calendar | Day, week and month views with scheduled tasks and deadlines |
+| Focus timer | Tap play on any task to count down its estimated time (pause, +5 min, stop). A floating bar keeps it visible on every tab, and the phone rings when time is up, even if the app is closed. Local to the device |
 | Insights | Daily / weekly / monthly stats, completion rate, trends, interactive charts |
 | Notifications | Task reminders, deadline alerts, optional daily plan (capped at 60 pending, soonest first) |
 | Settings | Account, light / dark / system theme, accent colour, working hours, notification preferences, CSV export, account deletion |

@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 import { useSettingsStore } from '@/store/settingsStore';
 import { selectLiveTasks, useTaskStore } from '@/store/taskStore';
 
+import { TIMER_NOTIFICATION_ID } from '../timer/notify';
 import { buildNotificationPlan, planSignature } from './plan';
 
 export const CHANNEL_ID = 'reminders';
@@ -16,8 +17,9 @@ export type PermissionState = 'granted' | 'denied' | 'undetermined' | 'unsupport
 export function configureNotifications() {
   if (!supported) return;
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
+    handleNotification: async (n) => ({
+      // A finished timer is already shown in the app (bar, haptic, toast), so no banner on top of it.
+      shouldShowBanner: n.request.content.data?.kind !== 'timer',
       shouldShowList: true,
       shouldPlaySound: false,
       shouldSetBadge: false,
@@ -65,6 +67,17 @@ export async function requestPermission(): Promise<PermissionState> {
   }
 }
 
+/**
+ * Cancels the planned reminders but leaves the focus timer's alarm alone. (`cancelAll` would also
+ * silently kill a running timer every time the task list changes.)
+ */
+async function cancelPlanned() {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  for (const n of scheduled) {
+    if (n.identifier !== TIMER_NOTIFICATION_ID) await Notifications.cancelScheduledNotificationAsync(n.identifier);
+  }
+}
+
 let lastSignature = '';
 let busy: Promise<void> | null = null;
 let again = false;
@@ -94,7 +107,7 @@ async function run(force: boolean) {
     const perm = await Notifications.getPermissionsAsync();
     if (!perm.granted) {
       if (lastSignature !== 'none') {
-        await Notifications.cancelAllScheduledNotificationsAsync();
+        await cancelPlanned();
         lastSignature = 'none';
       }
       return;
@@ -111,7 +124,7 @@ async function run(force: boolean) {
     const signature = planSignature(plan);
     if (!force && signature === lastSignature) return;
 
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    await cancelPlanned();
     for (const n of plan) {
       await Notifications.scheduleNotificationAsync({
         content: {
@@ -134,7 +147,7 @@ export async function clearAllNotifications() {
   if (!supported) return;
   lastSignature = '';
   try {
-    await Notifications.cancelAllScheduledNotificationsAsync();
+    await cancelPlanned();
   } catch {
     /* nothing to clear */
   }

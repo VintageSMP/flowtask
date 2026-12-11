@@ -15,11 +15,13 @@ import { formatDuration, formatLongDate, formatShortDate, formatTime, parseISO, 
 import { dayMessage, greetingFor } from '@/lib/greeting';
 import { isSupabaseConfigured } from '@/lib/env';
 import { useTaskStore } from '@/store/taskStore';
+import { useTimerInset } from '@/hooks/useTimer';
 import { TAB_INSET, space, useTheme } from '@/theme';
 
 import { AddFab } from './tasks';
 
 export default function Dashboard() {
+  const timerInset = useTimerInset();
   const { c } = useTheme();
   const insets = useSafeAreaInsets();
   const tasks = useTasks();
@@ -58,7 +60,7 @@ export default function Dashboard() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Screen bottomInset={TAB_INSET} keyboardShouldPersistTaps="handled">
+      <Screen bottomInset={TAB_INSET + timerInset} keyboardShouldPersistTaps="handled">
         <Animated.View entering={FadeInDown.duration(400)} style={{ flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between' }}>
           <View style={{ flex: 1, paddingRight: space.md }}>
             <AppText variant="caption" color="tertiary" style={{ textTransform: 'uppercase', letterSpacing: 1 }}>{formatLongDate(now)}</AppText>

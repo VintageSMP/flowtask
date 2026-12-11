@@ -8,8 +8,9 @@ import { Platform } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ToastHost } from '@/components/ui';
+import { ToastHost, tap, toast } from '@/components/ui';
 import { backupService } from '@/features/backup/instance';
+import { startTimerService } from '@/features/timer/service';
 import { configureNotifications, startNotificationService } from '@/features/notifications/scheduler';
 import { startSyncService } from '@/features/sync/syncService';
 import { useEntitlement } from '@/hooks/useData';
@@ -71,7 +72,14 @@ export default function RootLayout() {
     const stopSync = startSyncService();
     const stopNotifs = startNotificationService();
     const stopBackup = Platform.OS === 'web' ? () => {} : backupService.start();
+    const stopTimer = startTimerService({
+      onFinished: (t) => {
+        tap('success');
+        toast.show(`Time’s up: ${t.title || 'your task'}`);
+      },
+    });
     return () => {
+      stopTimer();
       stopSync();
       stopNotifs();
       stopBackup();
